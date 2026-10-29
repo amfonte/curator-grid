@@ -8,7 +8,7 @@ export async function GET(request: Request) {
   const { data: boards, error } = await auth.supabase
     .from("boards")
     .select("id, name")
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 })
