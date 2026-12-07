@@ -31,6 +31,9 @@ let supabaseClient: SupabaseClient | null = null
 export function getSupabaseClient(): SupabaseClient {
   if (!supabaseClient) {
     supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: {
+        fetch: (input, init) => fetch(input, { ...init, credentials: "omit" }),
+      },
       auth: {
         storage: createChromeStorageAdapter(),
         persistSession: true,
@@ -102,7 +105,14 @@ export async function signInWithPassword(
   const { data, error } = await supabase.auth.signInWithPassword({ email, password })
 
   if (error || !data.session) {
-    return { error: error?.message ?? "Sign in failed" }
+    const message = error?.message ?? "Sign in failed"
+    if (/failed to fetch|networkerror|load failed/i.test(message)) {
+      return {
+        error:
+          "Can't reach Curator auth. Reload the extension on chrome://extensions and keep pnpm extension:dev running.",
+      }
+    }
+    return { error: message }
   }
 
   const session = sessionFromSupabase(data.session)

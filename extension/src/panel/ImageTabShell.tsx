@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "motion/react"
+import { AnimatePresence } from "motion/react"
 import { useEffect, useRef } from "react"
 import { CtaTextButton } from "../components/CtaTextButton"
 import { cn } from "../lib/utils"
@@ -12,14 +12,9 @@ import {
 import type { ExtensionBoard } from "../lib/messaging"
 import { IMAGE_BORDER_RADIUS_PX } from "../lib/pick-border"
 import type { SelectedImage } from "../lib/pick-mode"
+import { BlurFadePane } from "./BlurFadePane"
 import { EmptyCanvasBorder } from "./EmptyCanvasBorder"
 import { FormField } from "./FormField"
-import {
-  PANEL_BLUR_FADE_TRANSITION,
-  PANEL_EMPTY_CANVAS_VARIANTS,
-  PANEL_IMAGE_POPULATED_VARIANTS,
-  PANEL_SAVE_CONTROLS_ENTRANCE_VARIANTS,
-} from "./panel-transitions"
 import { SelectedImageStack } from "./SelectedImageStack"
 import { TAB_CONTENT_HEIGHT_PX } from "./tab-layout"
 
@@ -51,12 +46,11 @@ export function ImageTabShell({
   const selectableBoards = boards.filter((board) => board.name.toLowerCase() !== "unsorted")
   const canSave = hasSelection && Boolean(selectedBoard) && !saving
 
-  const skipControlsEntranceRef = useRef(true)
-  const animateControlsIn = hasSelection && !skipControlsEntranceRef.current
-
+  const skipEnterRef = useRef(true)
   useEffect(() => {
-    skipControlsEntranceRef.current = false
+    skipEnterRef.current = false
   }, [])
+  const skipEnter = skipEnterRef.current
 
   const saveLabel =
     count === 1 ? "Add item" : `Add items • ${count} selected`
@@ -70,41 +64,25 @@ export function ImageTabShell({
     <div className="relative w-full">
       <AnimatePresence initial={false}>
         {!hasSelection ? (
-          <motion.div
+          <BlurFadePane
             key="empty-canvas"
-            variants={PANEL_EMPTY_CANVAS_VARIANTS}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-            transition={PANEL_BLUR_FADE_TRANSITION}
-            className="relative flex flex-col items-center justify-center gap-4 rounded-lg bg-card px-8 text-center"
-            style={{ height: TAB_CONTENT_HEIGHT_PX }}
+            stack="back"
+            skipEnter={skipEnter}
+            innerClassName="relative flex flex-col items-center justify-center gap-4 rounded-lg bg-card px-8 text-center"
+            innerStyle={{ height: TAB_CONTENT_HEIGHT_PX }}
           >
             <EmptyCanvasBorder borderRadius={IMAGE_BORDER_RADIUS_PX} />
             <div className="relative z-[1] flex flex-col items-center">
-              <p className="text-base font-normal leading-6 text-foreground">
+              <p className="balanced-text text-base font-normal leading-6 text-foreground">
                 Select images and they will populate here.
               </p>
             </div>
-          </motion.div>
+          </BlurFadePane>
         ) : (
-          <motion.div
-            key="image-populated"
-            variants={PANEL_IMAGE_POPULATED_VARIANTS}
-            initial={false}
-            animate="animate"
-            exit="exit"
-            className="w-full"
-          >
+          <BlurFadePane key="image-populated" stack="front" skipEnter={skipEnter}>
             <SelectedImageStack images={selectedImages} onRemoveImage={onRemoveImage} />
 
-            <motion.div
-              variants={PANEL_SAVE_CONTROLS_ENTRANCE_VARIANTS}
-              initial={animateControlsIn ? "initial" : false}
-              animate="animate"
-              transition={PANEL_BLUR_FADE_TRANSITION}
-              className="mt-5 flex w-full flex-col gap-5"
-            >
+            <div className="mt-5 flex w-full flex-col gap-5">
               <FormField label="Collection" className="gap-[8px]">
                 <Select value={selectedBoard} onValueChange={onBoardChange}>
                   <SelectTrigger>
@@ -131,8 +109,8 @@ export function ImageTabShell({
               >
                 {saving ? savingLabel : saveLabel}
               </CtaTextButton>
-            </motion.div>
-          </motion.div>
+            </div>
+          </BlurFadePane>
         )}
       </AnimatePresence>
     </div>

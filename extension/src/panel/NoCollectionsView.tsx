@@ -18,10 +18,10 @@ export function NoCollectionsView() {
   return (
     <div className="flex min-h-[280px] flex-col justify-between gap-8">
       <div className="flex flex-col gap-3 text-center">
-        <p className="text-lg font-medium leading-7 text-foreground">
+        <p className="balanced-text text-lg font-medium leading-7 text-foreground">
           You don&apos;t have any collections created yet.
         </p>
-        <p className="text-base leading-6 text-foreground">
+        <p className="balanced-text text-base leading-6 text-foreground">
           To save URLs or images, you need to create a collection first.
         </p>
       </div>

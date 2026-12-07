@@ -412,7 +412,6 @@ export function PanelApp({ onClose, initialHint }: PanelAppProps) {
                 imageContent={<ImageTabSkeleton />}
               />
             }
-            success={null}
           />
         </div>
       </PanelShell>
@@ -461,45 +460,53 @@ export function PanelApp({ onClose, initialHint }: PanelAppProps) {
           form={
             <PanelTabCrossfade
               activeTab={activeTab}
+              isSuccess={isSuccess}
               urlContent={
-                <UrlTabShell
-                  url={tabUrl}
-                  title={tabTitle}
-                  metadataTitle={metadataTitle}
-                  boards={boards}
-                  viewport={viewport}
-                  selectedBoard={selectedBoard}
-                  saving={saving}
-                  saveError={saveError}
-                  onViewportChange={setViewport}
-                  onBoardChange={setSelectedBoard}
-                  onSave={() => void handleSaveUrl()}
-                />
+                successByTab.url ? (
+                  <SaveSuccessView
+                    boardId={successByTab.url.boardId}
+                    boardName={successByTab.url.boardName}
+                    saveType="url"
+                  />
+                ) : (
+                  <UrlTabShell
+                    url={tabUrl}
+                    title={tabTitle}
+                    metadataTitle={metadataTitle}
+                    boards={boards}
+                    viewport={viewport}
+                    selectedBoard={selectedBoard}
+                    saving={saving}
+                    saveError={saveError}
+                    onViewportChange={setViewport}
+                    onBoardChange={setSelectedBoard}
+                    onSave={() => void handleSaveUrl()}
+                  />
+                )
               }
               imageContent={
-                <ImageTabShell
-                  selectedImages={selectedImages}
-                  boards={boards}
-                  selectedBoard={selectedBoard}
-                  saving={saving}
-                  saveProgress={imageSaveProgress}
-                  saveError={saveError}
-                  onBoardChange={setSelectedBoard}
-                  onRemoveImage={handleRemoveImage}
-                  onSave={() => void handleSaveImages()}
-                />
+                successByTab.image ? (
+                  <SaveSuccessView
+                    boardId={successByTab.image.boardId}
+                    boardName={successByTab.image.boardName}
+                    saveType="image"
+                    imageCount={successByTab.image.imageCount}
+                  />
+                ) : (
+                  <ImageTabShell
+                    selectedImages={selectedImages}
+                    boards={boards}
+                    selectedBoard={selectedBoard}
+                    saving={saving}
+                    saveProgress={imageSaveProgress}
+                    saveError={saveError}
+                    onBoardChange={setSelectedBoard}
+                    onRemoveImage={handleRemoveImage}
+                    onSave={() => void handleSaveImages()}
+                  />
+                )
               }
             />
-          }
-          success={
-            tabSuccess ? (
-              <SaveSuccessView
-                boardId={tabSuccess.boardId}
-                boardName={tabSuccess.boardName}
-                saveType={activeTab}
-                imageCount={tabSuccess.imageCount}
-              />
-            ) : null
           }
         />
       </div>

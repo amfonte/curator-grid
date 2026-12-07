@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@source "../**/*.{tsx,ts}";
+
 @theme {
   /* px-based scale so host page root font-size cannot shrink the panel */
   --spacing: 4px;
@@ -57,6 +59,11 @@
   color: var(--foreground);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Short centered copy — even line lengths (CSS Text 4). Defined here so it ships in panel.css?inline. */
+.balanced-text {
+  text-wrap: balance;
 }
 
 .curator-panel,
@@ -147,7 +154,7 @@
 
 .select-content {
   width: var(--radix-select-trigger-width);
-  overflow: visible;
+  overflow: hidden;
 }
 
 .select-content[data-state="open"] {
@@ -167,9 +174,11 @@
 }
 
 .select-content-viewport {
-  max-height: 24rem;
+  /* 5 rows: 40px pill + 8px vertical margin each */
+  max-height: 240px;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
 }
 
 @keyframes select-content-in {
@@ -238,9 +247,9 @@ button.cta-primary,
   border: 2px solid var(--cta-border);
   color: var(--gray-10) !important;
   font-family: var(--font-sans);
-  font-size: 1rem;
+  font-size: 16px;
   font-weight: 500;
-  line-height: 1.5rem;
+  line-height: 24px;
   transition: transform 0.15s ease, box-shadow 0.15s ease, --cta-primary-top 0.15s ease, --cta-primary-bottom 0.15s ease !important;
 }
 
@@ -353,9 +362,9 @@ button.cta-secondary,
   border: 2px solid var(--cta-border);
   color: var(--gray-90) !important;
   font-family: var(--font-sans);
-  font-size: 1rem;
+  font-size: 16px;
   font-weight: 500;
-  line-height: 1.5rem;
+  line-height: 24px;
   transition: transform 0.15s ease, box-shadow 0.15s ease, --cta-secondary-top 0.15s ease, --cta-secondary-bottom 0.15s ease !important;
 }
 

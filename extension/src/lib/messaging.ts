@@ -55,10 +55,29 @@ export type BackgroundResponseMap = {
   MARK_CURATOR_PAGE_INSTALLED: { marked: true }
 }
 
+function transportErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error)
+  if (/failed to fetch|receiving end does not exist|could not establish connection/i.test(message)) {
+    return "The extension background is not responding. Reload Curator on chrome://extensions and keep pnpm extension:dev running."
+  }
+  return message || "Unexpected extension error"
+}
+
 export function sendBackgroundMessage<T extends BackgroundRequest["type"]>(
   message: Extract<BackgroundRequest, { type: T }>,
 ): Promise<MessageResponse<BackgroundResponseMap[T]>> {
-  return chrome.runtime.sendMessage(message)
+  return Promise.resolve(chrome.runtime.sendMessage(message))
+    .then((response) => {
+      if (response == null) {
+        return {
+          ok: false,
+          error:
+            "The extension background is not responding. Reload Curator on chrome://extensions and keep pnpm extension:dev running.",
+        }
+      }
+      return response as MessageResponse<BackgroundResponseMap[T]>
+    })
+    .catch((error: unknown) => ({ ok: false, error: transportErrorMessage(error) }))
 }
 
 export const CONTENT_TOGGLE_PANEL = "curator-extension:toggle-panel" as const

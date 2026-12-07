@@ -6,7 +6,6 @@ import { TAB_CONTENT_HEIGHT_PX } from "./tab-layout"
 type PanelContentStageProps = {
   isSuccess: boolean
   form: ReactNode
-  success: ReactNode
   targetHeight?: number
   /** Re-measure when form layout may change (e.g. tab switch). */
   formMeasureKey?: string
@@ -15,7 +14,6 @@ type PanelContentStageProps = {
 export function PanelContentStage({
   isSuccess,
   form,
-  success,
   targetHeight,
   formMeasureKey,
 }: PanelContentStageProps) {
@@ -55,7 +53,7 @@ export function PanelContentStage({
         ref={contentRef}
         style={{ minHeight: isSuccess ? undefined : targetHeight ?? TAB_CONTENT_HEIGHT_PX }}
       >
-        {isSuccess ? success : form}
+        {form}
       </div>
     </motion.div>
   )

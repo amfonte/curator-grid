@@ -26,13 +26,33 @@ export type SavedImageItem = {
   title: string | null
 }
 
+function isNetworkFailure(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error)
+  return /failed to fetch|networkerror|load failed/i.test(message)
+}
+
+function apiUnreachableMessage(): string {
+  return `Can't reach Curator at ${API_BASE_URL}. Start the web app with pnpm dev.`
+}
+
+async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init)
+  } catch (error) {
+    if (isNetworkFailure(error)) {
+      throw new Error(apiUnreachableMessage())
+    }
+    throw error
+  }
+}
+
 export async function fetchBoards(): Promise<ExtensionBoard[]> {
   const token = await getValidAccessToken()
   if (!token) {
     throw new Error("Not authenticated")
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/extension/boards`, {
+  const response = await apiFetch(`${API_BASE_URL}/api/extension/boards`, {
     headers: {
       Authorization: `Bearer ${token}`,
     },
@@ -72,7 +92,7 @@ export async function saveUrl(params: {
     throw new Error("Not authenticated")
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/extension/save-url`, {
+  const response = await apiFetch(`${API_BASE_URL}/api/extension/save-url`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -113,7 +133,7 @@ export async function saveImage(params: {
     formData.append("sourceName", params.sourceName)
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/extension/save-image`, {
+  const response = await apiFetch(`${API_BASE_URL}/api/extension/save-image`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
