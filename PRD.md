@@ -10,7 +10,7 @@ A private, ad-free inspiration gathering and organization tool that allows users
 
 - Create a clean, distraction-free alternative to Pinterest for personal use
 - Support multiple content types: images, videos, and live website URLs
-- Provide flexible organization through boards, tags, and search
+- Provide flexible organization through boards and search
 - Maintain user control over visual presentation and layout
 - Keep costs minimal with free-tier database and storage solutions
 
@@ -18,7 +18,7 @@ A private, ad-free inspiration gathering and organization tool that allows users
 
 - Public sharing or social features
 - Collaboration or multi-user editing
-- AI-powered recommendations or auto-tagging
+- AI-powered recommendations
 - Browser extension (future enhancement)
 - Offline/PWA functionality
 - Mobile native apps
@@ -31,7 +31,7 @@ A private, ad-free inspiration gathering and organization tool that allows users
 2. **As a user**, I want to upload images and videos so I can save visual inspiration from my device
 3. **As a user**, I want to save website URLs with custom viewport sizes so I can preview live sites at different breakpoints
 4. **As a user**, I want to organize items into boards/collections so I can group related inspiration
-5. **As a user**, I want to add tags and notes to items so I can add context and improve searchability
+5. **As a user**, I want to add notes to items so I can add context and improve searchability
 6. **As a user**, I want to search and filter my items so I can quickly find specific inspiration
 7. **As a user**, I want to adjust preview sizes in the grid so I can see more detail for important items
 8. **As a user**, I want to export my data so I'm never locked into the platform
@@ -90,14 +90,7 @@ A private, ad-free inspiration gathering and organization tool that allows users
 - Each item can belong to multiple boards
 - No default collection; empty state shows inspirational quote and “Create your first collection”
 
-#### 3.2 Tags
-- Create custom tags
-- Multi-tag items (unlimited tags per item)
-- Auto-suggest existing tags while typing
-- Rename tags globally (updates all items)
-- Delete tags (removes from all items)
-
-#### 3.3 Notes/Annotations
+#### 3.2 Notes/Annotations
 - Add text notes to any item (max 500 characters)
 - Edit/delete notes
 - Notes included in search
@@ -132,8 +125,8 @@ A private, ad-free inspiration gathering and organization tool that allows users
 - **Images:** Fill column width (downscale only, never upscale past native resolution)
 - **URLs with iframe support:** Live iframe inline in grid; fills column width when smaller than saved viewport, but never upscales past imported viewport size (Mobile 393×852, Tablet 768×1024, Desktop 1440×900)
 - **URLs with iframe blocked:** Display favicon + title + "Open in new tab" button, fills column width
-- Hover interactions: Show metadata overlay (tags, notes, boards)
-- Click interactions: Edit mode (update tags, notes, boards, delete)
+- Hover interactions: Show metadata overlay (notes, boards)
+- Click interactions: Edit mode (update notes, boards, delete)
 
 ---
 
@@ -142,7 +135,6 @@ A private, ad-free inspiration gathering and organization tool that allows users
 **Priority:** P0 (MVP)
 
 - Select multiple items via checkbox mode
-- Bulk add/remove tags
 - Bulk move to board(s)
 - Bulk delete with confirmation
 - "Select all" and "Deselect all" options
@@ -154,9 +146,8 @@ A private, ad-free inspiration gathering and organization tool that allows users
 
 **Priority:** P0 (MVP)
 
-- **Search bar:** Full-text search across titles, notes, tags, URLs
+- **Search bar:** Full-text search across titles, notes, URLs
 - **Filter by board:** Dropdown to select board
-- **Filter by tag:** Multi-select tag filter
 - **Filter by content type:** All, Images, Videos, URLs
 - **Sort options:** Date added (newest/oldest), Title (A-Z)
 - Clear all filters button
@@ -227,16 +218,6 @@ boards (
 )
 ```
 
-### Tags Table
-```sql
-tags (
-  id UUID PRIMARY KEY,
-  user_id UUID REFERENCES users(id),
-  name TEXT,
-  created_at TIMESTAMP
-)
-```
-
 ### Items Table
 ```sql
 items (
@@ -278,15 +259,6 @@ item_boards (
 )
 ```
 
-### Item_Tags (Many-to-Many)
-```sql
-item_tags (
-  item_id UUID REFERENCES items(id),
-  tag_id UUID REFERENCES tags(id),
-  PRIMARY KEY (item_id, tag_id)
-)
-```
-
 ---
 
 ## User Flows
@@ -303,7 +275,7 @@ item_tags (
 2. Modal opens with tabs: Upload | URL
 3. User drags image into upload zone
 4. Image compresses to WebP (loading indicator)
-5. Form appears: Select board(s), Add tags, Add notes
+5. Form appears: Select board(s), Add notes
 6. User clicks "Save"
 7. Modal closes, item appears in grid
 
@@ -314,7 +286,7 @@ item_tags (
 4. User selects viewport size (default: Desktop)
 5. System fetches metadata and generates screenshot (loading state)
 6. Preview appears in modal
-7. User adds board(s), tags, notes
+7. User adds board(s), notes
 8. User clicks "Save"
 9. Modal closes, item appears in grid with screenshot preview
 
@@ -331,7 +303,7 @@ item_tags (
 2. Grid updates in real-time (debounced)
 3. User clicks "Filter" button
 4. Filter panel slides in from right
-5. User selects board, tags, content type
+5. User selects board, content type
 6. Grid updates to show filtered results
 7. User sees "X results" count and "Clear filters" option
 
@@ -381,20 +353,19 @@ item_tags (
 - Save URLs with live iframe viewing (inline, no screenshots)
 - Iframe fallback for blocked sites (favicon + title + open button)
 - Create/edit/delete boards
-- Add/edit/delete tags
 - Add notes to items
 - Masonry grid view with inline iframes (no modals/detail pages)
 - Column count slider (1-6) where value = items per row in masonry grid
 - Search functionality
 - Filter by board and content type
-- Hover/click for metadata editing (tags, notes, boards, delete)
-- Bulk actions (multi-select, bulk tag, bulk move, bulk delete)
+- Hover/click for metadata editing (notes, boards, delete)
+- Bulk actions (multi-select, bulk move, bulk delete)
 - Basic responsive design
 
 ❌ **Exclude from MVP:**
 - Video upload (Phase 2)
 - Export functionality (Phase 2)
-- Advanced filters (multi-tag AND/OR, date range) (Phase 2)
+- Advanced filters (date range) (Phase 2)
 - Browser extension (Phase 3)
 - Collaboration features (Future)
 
@@ -407,7 +378,6 @@ item_tags (
 - Video upload support (MP4, WebM, MOV with compression)
 - Export data (JSON)
 - Duplicate URL detection with warnings
-- Advanced tag filtering (AND/OR logic)
 - Keyboard shortcuts (Ctrl+K search, arrow navigation)
 - Drag-and-drop reorganization within grid
 
@@ -430,7 +400,7 @@ item_tags (
 - Daily active items added
 - Average items per user
 - Search usage rate
-- Most-used features (tags vs boards vs search)
+- Most-used features (boards vs search)
 
 **Technical Metrics:**
 - Image compression ratio (target: 70% size reduction)
@@ -454,10 +424,7 @@ item_tags (
 3. **Default Board:** Auto-create "All Items" board or require users to create boards?
    - **Recommendation:** No default board; show inspirational quote and “Create your first collection” when empty
 
-4. **Tag UI:** Inline tags or separate panel?
-   - **Recommendation:** Inline tags below items, with autocomplete dropdown
-
-5. **Mobile Experience:** Build responsive web first or mobile app?
+4. **Mobile Experience:** Build responsive web first or mobile app?
    - **Recommendation:** Responsive web only for MVP
 
 ---
@@ -469,7 +436,7 @@ item_tags (
 1. **Login/Signup:** Clean, centered form
 2. **Dashboard:** Full-width masonry grid with top navigation
 3. **Top Navigation:** Logo, Search bar, Filter button, Column count slider (1-6), + Add button, User menu
-4. **Left Sidebar:** Boards list with counts, Tags list (collapsible)
+4. **Left Sidebar:** Boards list with counts
 5. **Add Item Modal:** Tabbed interface (Upload / URL), form fields, preview
 6. **Item Detail Modal:** Full-screen lightbox with metadata sidebar
 7. **Settings:** Account info, export data, delete account
