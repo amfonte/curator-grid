@@ -1,4 +1,5 @@
 import type { SavedUrlItem, SavedImageItem } from "./api"
+import { OFFLINE_MESSAGES } from "./config"
 import type { StoredSession } from "./session"
 import type { ViewportSize } from "./viewports"
 
@@ -57,8 +58,12 @@ export type BackgroundResponseMap = {
 
 function transportErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error)
-  if (/failed to fetch|receiving end does not exist|could not establish connection/i.test(message)) {
-    return "The extension background is not responding. Reload Curator on chrome://extensions and keep pnpm extension:dev running."
+  if (
+    /failed to fetch|receiving end does not exist|could not establish connection|extension context invalidated/i.test(
+      message,
+    )
+  ) {
+    return OFFLINE_MESSAGES.background
   }
   return message || "Unexpected extension error"
 }
@@ -67,17 +72,16 @@ export function sendBackgroundMessage<T extends BackgroundRequest["type"]>(
   message: Extract<BackgroundRequest, { type: T }>,
 ): Promise<MessageResponse<BackgroundResponseMap[T]>> {
   return Promise.resolve(chrome.runtime.sendMessage(message))
-    .then((response) => {
+    .then((response): MessageResponse<BackgroundResponseMap[T]> => {
       if (response == null) {
-        return {
-          ok: false,
-          error:
-            "The extension background is not responding. Reload Curator on chrome://extensions and keep pnpm extension:dev running.",
-        }
+        return { ok: false, error: OFFLINE_MESSAGES.background }
       }
       return response as MessageResponse<BackgroundResponseMap[T]>
     })
-    .catch((error: unknown) => ({ ok: false, error: transportErrorMessage(error) }))
+    .catch((error: unknown): MessageResponse<BackgroundResponseMap[T]> => ({
+      ok: false,
+      error: transportErrorMessage(error),
+    }))
 }
 
 export const CONTENT_TOGGLE_PANEL = "curator-extension:toggle-panel" as const

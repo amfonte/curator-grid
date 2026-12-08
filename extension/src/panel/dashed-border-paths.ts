@@ -265,7 +265,6 @@ function cornerApexDistance(segments: BorderSegment[], corner: "tr" | "br" | "bl
 }
 
 function cornerPairPaths(segments: BorderSegment[], apexDistance: number): [string, string] {
-  const perimeter = totalLength(segments)
   const start = apexDistance - DASH_LENGTH
   const mid = apexDistance
   const end = apexDistance + DASH_LENGTH

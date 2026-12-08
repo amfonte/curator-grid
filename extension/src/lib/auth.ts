@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js"
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./config"
+import { OFFLINE_MESSAGES, SUPABASE_ANON_KEY, SUPABASE_URL } from "./config"
 import {
   clearStoredSession,
   getStoredSession,
@@ -107,10 +107,7 @@ export async function signInWithPassword(
   if (error || !data.session) {
     const message = error?.message ?? "Sign in failed"
     if (/failed to fetch|networkerror|load failed/i.test(message)) {
-      return {
-        error:
-          "Can't reach Curator auth. Reload the extension on chrome://extensions and keep pnpm extension:dev running.",
-      }
+      return { error: OFFLINE_MESSAGES.auth }
     }
     return { error: message }
   }

@@ -163,7 +163,8 @@ chrome.runtime.onMessage.addListener((message: BackgroundRequest, sender, sendRe
         }
         case "MARK_CURATOR_PAGE_INSTALLED": {
           const tabId = sender.tab?.id
-          if (tabId != null && sender.tab.url && isCuratorOrigin(sender.tab.url)) {
+          const tabUrl = sender.tab?.url
+          if (tabId != null && tabUrl && isCuratorOrigin(tabUrl)) {
             await markCuratorTabInstalled(tabId)
           }
           sendResponse(success({ marked: true }))

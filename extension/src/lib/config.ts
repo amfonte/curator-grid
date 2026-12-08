@@ -30,6 +30,23 @@ export const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as strin
 
 export const SESSION_STORAGE_KEY = "curator_extension_session"
 
+/**
+ * Connection-failure copy. Store builds get user-facing wording; `vite` dev
+ * builds keep the local setup hint.
+ */
+export const OFFLINE_MESSAGES = import.meta.env.DEV
+  ? {
+      api: `Can't reach Curator at ${API_BASE_URL}. Start the web app with pnpm dev.`,
+      auth: "Can't reach Curator auth. Reload the extension on chrome://extensions and keep pnpm extension:dev running.",
+      background:
+        "The extension background is not responding. Reload Curator on chrome://extensions and keep pnpm extension:dev running.",
+    }
+  : {
+      api: "Can't reach Curator. Check your connection and try again.",
+      auth: "Can't reach Curator. Check your connection and try again.",
+      background: "Curator needs a refresh. Reload this page and try again.",
+    }
+
 export function curatorWebUrl(path: string): string {
   const base = API_BASE_URL.replace(/\/$/, "")
   return `${base}${path.startsWith("/") ? path : `/${path}`}`

@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "./config"
+import { API_BASE_URL, OFFLINE_MESSAGES } from "./config"
 import { getValidAccessToken } from "./auth"
 import type { ExtensionBoard } from "./messaging"
 import { normalizeUrl } from "./url"
@@ -31,16 +31,12 @@ function isNetworkFailure(error: unknown): boolean {
   return /failed to fetch|networkerror|load failed/i.test(message)
 }
 
-function apiUnreachableMessage(): string {
-  return `Can't reach Curator at ${API_BASE_URL}. Start the web app with pnpm dev.`
-}
-
 async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
   try {
     return await fetch(input, init)
   } catch (error) {
     if (isNetworkFailure(error)) {
-      throw new Error(apiUnreachableMessage())
+      throw new Error(OFFLINE_MESSAGES.api)
     }
     throw error
   }

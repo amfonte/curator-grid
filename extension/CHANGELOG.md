@@ -1,5 +1,25 @@
 # Curator extension changelog
 
+## 1.1.3 — 2026-12-07
+
+Clearer connection error messages.
+
+### Errors
+
+- **Offline messages** — When Curator can't be reached, the panel now says "Can't reach Curator. Check your connection and try again." instead of developer setup instructions. If the extension was updated while a page was open, it asks you to reload the page.
+
+### Build
+
+- **Type checking** — `pnpm build` now runs a TypeScript check before building and stops on type errors. Fixed the 6 existing type errors; no behavior change.
+
+### Store listing update (Chrome Web Store)
+
+Suggested paragraph to add at the bottom of your description:
+
+> **v1.1.3** — Clearer messages when Curator can't connect.
+
+---
+
 ## 1.1.2 — 2026-10-29
 
 Panel crossfades no longer blur.

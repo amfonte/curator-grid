@@ -4,6 +4,7 @@ import { fetchUrlMetadata } from "../lib/api"
 import {
   bootstrapSkeletonFromBoards,
   type BootstrapHint,
+  type BootstrapSkeleton,
 } from "../lib/bootstrap-hint"
 import { isAuthFailureMessage } from "../lib/auth-errors"
 import { hasSelectableCollections, setCachedBoards, clearCachedBoards } from "../lib/boards-cache"
@@ -52,7 +53,7 @@ export function PanelApp({ onClose, initialHint }: PanelAppProps) {
     initialHint.skeleton === "auth" ? "auth" : "main",
   )
   const [isBootstrapping, setIsBootstrapping] = useState(true)
-  const [bootstrapSkeleton, setBootstrapSkeleton] = useState(
+  const [bootstrapSkeleton, setBootstrapSkeleton] = useState<BootstrapSkeleton>(
     initialHint.skeleton === "no-collections" ? "main" : initialHint.skeleton,
   )
   const [activeTab, setActiveTab] = useState<PanelTab>("url")
