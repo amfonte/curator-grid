@@ -13,6 +13,7 @@ import {
   prefersTouchSmokyDissolve,
   SMOKY_DISSOLVE_OPACITY_HOLD,
 } from "@/lib/animation/smoky-dissolve"
+import { gridReflowMs, setGridPreviewHidden } from "@/lib/animation/grid-glide"
 
 /**
  * Every value that shapes the look. The dashboard applies the values from
@@ -243,8 +244,8 @@ const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() 
 
 async function runDissolve(ids: string[], afterAnother: boolean): Promise<void> {
   if (typeof document === "undefined") return
-  // The previous delete's removal reflows the masonry columns, which remounts tiles. Let that
-  // land first so this snapshot is taken of the tile that will actually be on screen.
+  // Let the previous delete's removal land first, so this snapshot is taken of the tile where it
+  // actually is.
   if (afterAnother) {
     await nextFrame()
     await nextFrame()
@@ -436,8 +437,8 @@ export function dissolveGridItems(ids: string[]): Promise<void> {
 }
 
 /**
- * Dev tuning: play the dissolve on the first `count` tiles on screen without deleting anything,
- * then bring them back.
+ * Dev tuning: play the dissolve on the first `count` tiles on screen without deleting anything.
+ * The grid then closes the gap as it would after a delete, holds, and puts the tiles back.
  */
 export async function previewGridItemDissolve(count: number): Promise<void> {
   if (typeof document === "undefined") return
@@ -450,8 +451,9 @@ export async function previewGridItemDissolve(count: number): Promise<void> {
     .slice(0, Math.max(1, count))
   if (ids.length === 0) return
   await dissolveGridItems(ids)
-  await new Promise((resolve) => setTimeout(resolve, 250))
-  ids.map(findTile).forEach((el) => el?.style.removeProperty("visibility"))
+  setGridPreviewHidden(ids, true)
+  await new Promise((resolve) => setTimeout(resolve, gridReflowMs() + 900))
+  setGridPreviewHidden(ids, false)
 }
 
 /** Attribute that marks a grid tile so its delete can find it. */

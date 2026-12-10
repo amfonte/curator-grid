@@ -247,30 +247,44 @@
   transition-delay: 200ms;
 }
 
-/* Masonry grid layout */
+/* Masonry grid layout: one container, tiles positioned in columns by useMasonryPlacement
+   (lib/animation/grid-glide.ts). Each slot spans one column and carries its gutter on the left. */
 .masonry-grid {
   --masonry-gutter: 48px;
-  display: flex;
+  position: relative;
   width: auto;
   margin-left: calc(-1 * var(--masonry-gutter));
-}
-
-.masonry-grid-column {
-  padding-left: var(--masonry-gutter);
-  min-width: 0;
-  box-sizing: border-box;
-  background-clip: padding-box;
-}
-
-/* Prevent hover-driven width animations inside tiles from changing masonry column width. */
-.masonry-grid-column > * {
-  contain: inline-size;
 }
 
 /* At 6 columns, 48px gutters make each tile too narrow and can trigger hover overflow.
    Use a slightly tighter gutter only for this density. */
 .masonry-grid.masonry-grid--cols-6 {
   --masonry-gutter: 40px;
+}
+
+/* Before the first placement (server render): a plain grid in the same order and widths. */
+.masonry-grid:not([data-placed]) {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+  align-items: start;
+}
+
+.masonry-slot {
+  padding-left: var(--masonry-gutter);
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.masonry-grid[data-placed] > .masonry-slot {
+  position: absolute;
+  top: 0;
+  left: calc(var(--col, 0) * 100% / var(--cols, 1));
+  width: calc(100% / var(--cols, 1));
+}
+
+/* Prevent hover-driven width animations inside tiles from changing the column width. */
+.masonry-slot > * {
+  contain: inline-size;
 }
 
 /* Drag-and-drop area: dotted border + document icon animations */

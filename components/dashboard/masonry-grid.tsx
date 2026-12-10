@@ -1,10 +1,11 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 import type { Item } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { GridItem } from "@/components/dashboard/grid-item"
 import { GRID_ITEM_DISSOLVE_ATTR, prewarmGridItemDissolve } from "@/lib/animation/grid-item-dissolve"
+import { GRID_SLOT_ATTR, useGridPreviewHidden, useMasonryPlacement } from "@/lib/animation/grid-glide"
 
 interface MasonryGridProps {
   items: (Item & { item_boards: { board_id: string }[] })[]
@@ -215,66 +216,42 @@ export function MasonryGrid({
     return () => window.clearTimeout(id)
   }, [columns, hasItems])
 
-  const visibleItems = items.slice(0, Math.min(renderCount, items.length))
-  const safeColumns = Math.max(columns, 1)
-  const isSimpleMobileLayout = isMobileViewport
+  const previewHidden = useGridPreviewHidden()
+  const shownItems = previewHidden.size > 0 ? items.filter((item) => !previewHidden.has(item.id)) : items
+  const visibleItems = shownItems.slice(0, Math.min(renderCount, shownItems.length))
+  const layoutColumns = isMobileViewport ? 1 : Math.max(columns, 1)
+  const cardColumns = isMobileViewport ? 1 : columns
 
-  if (isSimpleMobileLayout) {
-    return (
-      <>
-        <div ref={gridRef} className="masonry-grid masonry-grid--cols-1">
-          <div className="masonry-grid-column" style={{ width: "100%" }}>
-            {visibleItems.map((item) => (
-              <LazyGridCell
-                key={item.id}
-                columns={1}
-                isMobileViewport
-                item={item}
-                selected={selectedIds.has(item.id)}
-                onToggleSelect={() => onToggleSelect(item.id)}
-                onEdit={() => onEditItem(item)}
-                onDelete={() => onDeleteItem(item.id)}
-              />
-            ))}
-          </div>
-        </div>
-        {visibleItems.length < items.length && <div ref={loadMoreRef} className="h-4 w-full" aria-hidden="true" />}
-      </>
-    )
-  }
+  useMasonryPlacement(
+    gridRef,
+    layoutColumns,
+    visibleItems.map((item) => item.id),
+  )
 
-  const itemsByColumn: typeof visibleItems[] = Array.from({ length: safeColumns }, () => [])
-  // Strict chronological ordering across columns: left-to-right, top-to-bottom.
-  visibleItems.forEach((item, index) => {
-    const columnIndex = index % safeColumns
-    itemsByColumn[columnIndex]?.push(item)
-  })
-
+  // One container for every tile (see useMasonryPlacement): a tile changing column keeps its
+  // content, so website previews don't reload, and tiles glide to their new spots.
   return (
     <>
-      <div ref={gridRef} className={`masonry-grid masonry-grid--cols-${columns}`}>
-        {itemsByColumn.map((columnItems, columnIndex) => (
-          <div
-            key={columnIndex}
-            className="masonry-grid-column"
-            style={{ width: `${100 / safeColumns}%` }}
-          >
-            {columnItems.map((item) => (
-              <LazyGridCell
-                key={item.id}
-                columns={columns}
-                isMobileViewport={false}
-                item={item}
-                selected={selectedIds.has(item.id)}
-                onToggleSelect={() => onToggleSelect(item.id)}
-                onEdit={() => onEditItem(item)}
-                onDelete={() => onDeleteItem(item.id)}
-              />
-            ))}
+      <div
+        ref={gridRef}
+        className={`masonry-grid masonry-grid--cols-${layoutColumns}`}
+        style={{ "--cols": layoutColumns } as CSSProperties}
+      >
+        {visibleItems.map((item) => (
+          <div key={item.id} className="masonry-slot" {...{ [GRID_SLOT_ATTR]: item.id }}>
+            <LazyGridCell
+              columns={cardColumns}
+              isMobileViewport={isMobileViewport}
+              item={item}
+              selected={selectedIds.has(item.id)}
+              onToggleSelect={() => onToggleSelect(item.id)}
+              onEdit={() => onEditItem(item)}
+              onDelete={() => onDeleteItem(item.id)}
+            />
           </div>
         ))}
       </div>
-      {visibleItems.length < items.length && <div ref={loadMoreRef} className="h-4 w-full" aria-hidden="true" />}
+      {visibleItems.length < shownItems.length && <div ref={loadMoreRef} className="h-4 w-full" aria-hidden="true" />}
     </>
   )
 }
