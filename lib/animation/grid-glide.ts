@@ -163,19 +163,15 @@ export function useMasonryPlacement(
   const observerRef = useRef<{ ro: ResizeObserver; observed: Set<Element> } | null>(null)
   const lastRef = useRef<{ columns: number; idsKey: string } | null>(null)
 
-  // Heights change after placement (images and previews load, the window resizes): re-place, no motion.
-  useEffect(() => {
-    const observed = new Set<Element>()
-    const ro = new ResizeObserver(() => {
-      const container = containerRef.current
-      if (container && stateRef.current) place(container, stateRef.current, "snap")
-    })
-    observerRef.current = { ro, observed }
-    return () => {
-      ro.disconnect()
+  // Declared before the placement effect so its cleanup runs first when effects re-run (Strict
+  // Mode, Fast Refresh): the placement effect then builds a fresh observer and watches every tile.
+  useLayoutEffect(
+    () => () => {
+      observerRef.current?.ro.disconnect()
       observerRef.current = null
-    }
-  }, [containerRef])
+    },
+    [],
+  )
 
   const idsKey = ids.join(",")
   useLayoutEffect(() => {
@@ -188,8 +184,15 @@ export function useMasonryPlacement(
     lastRef.current = { columns, idsKey }
     place(container, state, mode)
 
-    const watch = observerRef.current
-    if (!watch) return
+    // Heights change after placement (images and previews load, the window resizes): re-place,
+    // no motion. Created here, not in a later effect, so the very first tiles are watched too.
+    const watch = (observerRef.current ??= {
+      ro: new ResizeObserver(() => {
+        const el = containerRef.current
+        if (el && stateRef.current) place(el, stateRef.current, "snap")
+      }),
+      observed: new Set<Element>(),
+    })
     const slots = new Set<Element>(slotsOf(container))
     for (const el of watch.observed) {
       if (!slots.has(el)) {
