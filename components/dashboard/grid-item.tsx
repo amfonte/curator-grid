@@ -1,13 +1,13 @@
 "use client"
 
 import { useState, useRef, useEffect } from "react"
-import * as DialogPrimitive from "@radix-ui/react-dialog"
 import type { Item } from "@/lib/types"
 import { cn, getViewportDimensions } from "@/lib/utils"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogOverlay, DialogPortal } from "@/components/ui/dialog"
-import { Pencil, Trash2, Globe, Maximize2, ExternalLink, X } from "lucide-react"
+import { ImageExpand } from "@/components/dashboard/image-expand"
+import { GRID_EXPAND_TRIGGER_ATTR } from "@/lib/animation/grid-focus"
+import { Pencil, Trash2, Globe, Maximize2, ExternalLink } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 
 interface GridItemProps {
@@ -60,6 +60,7 @@ export function GridItem({
   const [measuredImageSize, setMeasuredImageSize] = useState<{ width: number; height: number } | null>(null)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const imageRef = useRef<HTMLImageElement>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const [containerSize, setContainerSize] = useState<{ width: number; height: number } | null>(null)
   const iframeLoadTimeoutRef = useRef<number | null>(null)
@@ -173,10 +174,6 @@ export function GridItem({
       capWidth != null && capHeight != null
         ? { maxWidth: `${capWidth}px`, maxHeight: `${capHeight}px` }
         : undefined
-    const previewImageStyle =
-      capWidth != null && capHeight != null
-        ? { maxWidth: `min(70vw, ${capWidth}px)`, maxHeight: `${capHeight}px` }
-        : { maxWidth: "70vw" }
 
     return (
       <div
@@ -220,6 +217,7 @@ export function GridItem({
                 className={actionIconButtonClass}
                 onClick={() => setIsPreviewOpen(true)}
                 aria-label="Expand image"
+                {...{ [GRID_EXPAND_TRIGGER_ATTR]: "" }}
               >
                 <Maximize2 className="h-4 w-4" strokeWidth={2} />
               </Button>
@@ -270,6 +268,7 @@ export function GridItem({
         </div>
 
         <img
+          ref={imageRef}
           src={item.file_url || ""}
           alt={item.title || "Uploaded image"}
           className="block w-full"
@@ -287,55 +286,14 @@ export function GridItem({
           }
         />
 
-        <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
-          <DialogPortal>
-            <DialogOverlay />
-            <DialogPrimitive.Content
-              className={cn(
-                "fixed z-50 flex h-[calc(100vh-48px)] w-fit flex-col items-start gap-4 overflow-hidden rounded-[24px] bg-card shadow-lg",
-                "top-[24px] right-[24px] bottom-[24px]",
-                "max-[767px]:left-0 max-[767px]:right-0 max-[767px]:top-auto max-[767px]:bottom-0",
-                "max-[767px]:h-[90vh] max-[767px]:w-screen max-[767px]:max-w-none",
-                "max-[767px]:rounded-t-[24px] max-[767px]:rounded-b-none",
-                "p-[24px]",
-                "data-[state=open]:animate-in data-[state=closed]:animate-out",
-                "data-[state=open]:slide-in-from-right-full data-[state=closed]:slide-out-to-right-full",
-                "max-[767px]:data-[state=open]:slide-in-from-bottom-full max-[767px]:data-[state=closed]:slide-out-to-bottom-full",
-              )}
-            >
-              <div className="flex w-full flex-shrink-0 items-start justify-between">
-                <DialogPrimitive.Title className="text-lg font-medium leading-7 text-foreground">
-                  {item.title || "Image preview"}
-                </DialogPrimitive.Title>
-                <DialogPrimitive.Close
-                  className="rounded-sm text-foreground transition-opacity hover:opacity-80 focus:outline-none focus:ring-0 disabled:pointer-events-none"
-                  aria-label="Close"
-                >
-                  <X className="h-6 w-6" />
-                </DialogPrimitive.Close>
-              </div>
-
-              <div className="min-h-0 w-full flex-1 overflow-auto">
-                <img
-                  src={item.file_url || ""}
-                  alt={item.title || "Uploaded image"}
-                  className="mx-auto block h-auto w-auto"
-                  style={previewImageStyle}
-                  decoding="async"
-                  onLoad={
-                    !hasNativeSize
-                      ? (e) => {
-                          const img = e.currentTarget
-                          if (img.naturalWidth > 0 && img.naturalHeight > 0)
-                            setMeasuredImageSize({ width: img.naturalWidth, height: img.naturalHeight })
-                        }
-                      : undefined
-                  }
-                />
-              </div>
-            </DialogPrimitive.Content>
-          </DialogPortal>
-        </Dialog>
+        <ImageExpand
+          item={item}
+          open={isPreviewOpen}
+          onOpenChange={setIsPreviewOpen}
+          sourceRef={imageRef}
+          width={capWidth ?? null}
+          height={capHeight ?? null}
+        />
       </div>
     )
   }

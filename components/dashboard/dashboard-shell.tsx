@@ -7,6 +7,7 @@ import type { Item, Board } from "@/lib/types"
 import { motion } from "motion/react"
 import { useEmptyCanvasDocsDials } from "@/lib/dialkit/use-empty-canvas-docs-dials"
 import { useGridItemDissolveDials } from "@/lib/dialkit/use-grid-item-dissolve-dials"
+import { useGridFocusDials } from "@/lib/dialkit/use-grid-focus-dials"
 import { TopNav } from "@/components/dashboard/top-nav"
 import { MasonryGrid } from "@/components/dashboard/masonry-grid"
 import { AddItemDialog } from "@/components/dashboard/add-item-dialog"
@@ -27,6 +28,7 @@ import Link from "next/link"
 import { ArrowLeftFromLine, Plus, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { dissolveGridItems } from "@/lib/animation/grid-item-dissolve"
+import { GRID_FOCUS_ROOT_ATTR } from "@/lib/animation/grid-focus"
 import {
   DEFAULT_FOLDER_APPEARANCE,
   parseFolderAppearance,
@@ -264,6 +266,7 @@ export function DashboardShell({
   }, [])
   const docsDial = useEmptyCanvasDocsDials()
   useGridItemDissolveDials()
+  useGridFocusDials()
 
   const docsAreSpread = emptyCanvasDragActive || docIconHovered
   const docsTransition = docsDial.usePhysics
@@ -541,7 +544,7 @@ export function DashboardShell({
   )
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="flex min-h-dvh flex-col bg-background" {...{ [GRID_FOCUS_ROOT_ATTR]: "" }}>
       {mounted ? (
         <TopNav
           search={search}
