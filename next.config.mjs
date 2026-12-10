@@ -1,5 +1,6 @@
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { withDialKit } from "dialkit/next"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -28,4 +29,5 @@ const nextConfig = {
   },
 }
 
-export default nextConfig
+// DialKit's dev-only helper: lets the panel's "Save changes" write tuned values into code.
+export default withDialKit(nextConfig)

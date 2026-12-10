@@ -6,6 +6,7 @@ import type { User } from "@supabase/supabase-js"
 import type { Item, Board } from "@/lib/types"
 import { motion } from "motion/react"
 import { useEmptyCanvasDocsDials } from "@/lib/dialkit/use-empty-canvas-docs-dials"
+import { useGridItemDissolveDials } from "@/lib/dialkit/use-grid-item-dissolve-dials"
 import { TopNav } from "@/components/dashboard/top-nav"
 import { MasonryGrid } from "@/components/dashboard/masonry-grid"
 import { AddItemDialog } from "@/components/dashboard/add-item-dialog"
@@ -25,6 +26,7 @@ import { createClient } from "@/lib/supabase/client"
 import Link from "next/link"
 import { ArrowLeftFromLine, Plus, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { dissolveGridItems } from "@/lib/animation/grid-item-dissolve"
 import {
   DEFAULT_FOLDER_APPEARANCE,
   parseFolderAppearance,
@@ -261,6 +263,7 @@ export function DashboardShell({
     setDropzoneErrorJiggleNonce((n) => n + 1)
   }, [])
   const docsDial = useEmptyCanvasDocsDials()
+  useGridItemDissolveDials()
 
   const docsAreSpread = emptyCanvasDragActive || docIconHovered
   const docsTransition = docsDial.usePhysics
@@ -360,28 +363,55 @@ export function DashboardShell({
     }
   }, [supabase])
 
-  const handleDeleteItem = useCallback(
-    async (itemId: string) => {
-      const item = items.find((i) => i.id === itemId)
-      if (item?.type === "image" && item.file_url) {
-        const path = item.file_url.split("/storage/v1/object/public/images/")[1]
-        if (path) {
-          await supabase.storage.from("images").remove([path])
-        }
+  // Items whose delete is already under way (a second click during the dissolve is ignored).
+  const deletingIdsRef = useRef<Set<string>>(new Set())
+
+  const deleteItems = useCallback(
+    async (requestedIds: string[]) => {
+      const itemIds = requestedIds.filter((id) => !deletingIdsRef.current.has(id))
+      if (itemIds.length === 0) return
+      itemIds.forEach((id) => deletingIdsRef.current.add(id))
+      const ids = new Set(itemIds)
+      const targets = items.filter((i) => ids.has(i.id))
+
+      // Delete in the background while the tiles dissolve.
+      const persisted = Promise.allSettled(
+        targets.map(async (item) => {
+          if (item.type === "image" && item.file_url) {
+            const path = item.file_url.split("/storage/v1/object/public/images/")[1]
+            if (path) {
+              await supabase.storage.from("images").remove([path])
+            }
+          }
+          const { error } = await supabase.from("items").delete().eq("id", item.id)
+          if (error) throw error
+        }),
+      )
+
+      // The grid closes the gap once the smoke clears. Selection is cleared only then, so the
+      // tiles waiting their turn don't change (actions collapsing) mid-dissolve.
+      await dissolveGridItems(itemIds)
+      setItems((prev) => prev.filter((i) => !ids.has(i.id)))
+      setSelectedIds((prev) => {
+        if (!itemIds.some((id) => prev.has(id))) return prev
+        const next = new Set(prev)
+        itemIds.forEach((id) => next.delete(id))
+        return next
+      })
+      itemIds.forEach((id) => deletingIdsRef.current.delete(id))
+
+      const failures = (await persisted).filter((r) => r.status === "rejected")
+      if (failures.length > 0) {
+        console.error("Failed to delete items:", failures)
+        await refreshItems()
       }
-      await supabase.from("items").delete().eq("id", itemId)
-      setItems((prev) => prev.filter((i) => i.id !== itemId))
     },
-    [items, supabase],
+    [items, supabase, refreshItems],
   )
 
-  const handleBulkDelete = useCallback(async () => {
-    const ids = Array.from(selectedIds)
-    for (const id of ids) {
-      await handleDeleteItem(id)
-    }
-    setSelectedIds(new Set())
-  }, [selectedIds, handleDeleteItem])
+  const handleDeleteItem = useCallback((itemId: string) => deleteItems([itemId]), [deleteItems])
+
+  const handleBulkDelete = useCallback(() => deleteItems(Array.from(selectedIds)), [selectedIds, deleteItems])
 
   const handleBulkMove = useCallback(
     async (targetBoardId: string) => {
@@ -932,10 +962,11 @@ export function DashboardShell({
             refreshBoards()
           }}
           onItemDeleted={(id) => {
-            handleDeleteItem(id)
             setEditDialogOpen(false)
+            // Let the dialog finish closing so the tile dissolves in view.
             window.setTimeout(() => {
               setEditingItem(null)
+              void handleDeleteItem(id)
             }, 220)
           }}
         />

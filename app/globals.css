@@ -696,6 +696,31 @@
   }
 }
 
+/*
+ * Grid item delete — smoky dissolve as a View Transition (lib/animation/grid-item-dissolve.ts).
+ * Only the deleted tile's snapshot animates; the live page shows through unchanged and stays
+ * interactive. Per-tile mask and warp rules are injected for the length of the transition.
+ */
+html.grid-item-dissolving::view-transition {
+  pointer-events: none;
+}
+
+html.grid-item-dissolving::view-transition-old(root) {
+  display: none;
+}
+
+html.grid-item-dissolving::view-transition-new(root),
+html.grid-item-dissolving::view-transition-group(*),
+html.grid-item-dissolving::view-transition-old(*),
+html.grid-item-dissolving::view-transition-new(*) {
+  animation: none;
+}
+
+/* Images: one-time edge warp right before the snapshot. */
+.grid-item-dissolve-prewarp > * {
+  filter: var(--grid-item-dissolve-prewarp, none);
+}
+
 /* Extension promo toast — fade in and rise after page load */
 @keyframes extension-promo-toast-in {
   from {

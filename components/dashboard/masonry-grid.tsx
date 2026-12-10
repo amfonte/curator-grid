@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import type { Item } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { GridItem } from "@/components/dashboard/grid-item"
+import { GRID_ITEM_DISSOLVE_ATTR, prewarmGridItemDissolve } from "@/lib/animation/grid-item-dissolve"
 
 interface MasonryGridProps {
   items: (Item & { item_boards: { board_id: string }[] })[]
@@ -121,7 +122,7 @@ function LazyGridCell({
   const shouldRenderActiveCard = hasActivated || isNearViewport
 
   return (
-    <div ref={itemRef}>
+    <div ref={itemRef} data-grid-item-id={item.id}>
       {shouldRenderActiveCard ? (
         <GridItem
           columns={columns}
@@ -155,6 +156,7 @@ export function MasonryGrid({
   const renderChunkSize = isMobileViewport ? RENDER_CHUNK_SIZE_MOBILE : RENDER_CHUNK_SIZE
   const [renderCount, setRenderCount] = useState(initialRenderCount)
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
+  const gridRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     const updateIsMobileViewport = () => {
@@ -194,6 +196,25 @@ export function MasonryGrid({
     return () => observer.disconnect()
   }, [isMobileViewport, items.length, renderChunkSize])
 
+  // Prepare the delete dissolve for this tile size while the browser is idle.
+  const hasItems = items.length > 0
+  useEffect(() => {
+    if (!hasItems) return
+    const warm = () => {
+      const tiles = Array.from(gridRef.current?.querySelectorAll<HTMLElement>(`[${GRID_ITEM_DISSOLVE_ATTR}]`) ?? [])
+      // One website and one image tile: the warp is sized to the tile, and those are the common shapes.
+      const site = tiles.find((tile) => tile.querySelector("iframe"))
+      const image = tiles.find((tile) => tile !== site && !tile.querySelector("iframe"))
+      prewarmGridItemDissolve([site, image].filter((tile): tile is HTMLElement => !!tile))
+    }
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warm, { timeout: 2000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = window.setTimeout(warm, 500)
+    return () => window.clearTimeout(id)
+  }, [columns, hasItems])
+
   const visibleItems = items.slice(0, Math.min(renderCount, items.length))
   const safeColumns = Math.max(columns, 1)
   const isSimpleMobileLayout = isMobileViewport
@@ -201,7 +222,7 @@ export function MasonryGrid({
   if (isSimpleMobileLayout) {
     return (
       <>
-        <div className="masonry-grid masonry-grid--cols-1">
+        <div ref={gridRef} className="masonry-grid masonry-grid--cols-1">
           <div className="masonry-grid-column" style={{ width: "100%" }}>
             {visibleItems.map((item) => (
               <LazyGridCell
@@ -231,7 +252,7 @@ export function MasonryGrid({
 
   return (
     <>
-      <div className={`masonry-grid masonry-grid--cols-${columns}`}>
+      <div ref={gridRef} className={`masonry-grid masonry-grid--cols-${columns}`}>
         {itemsByColumn.map((columnItems, columnIndex) => (
           <div
             key={columnIndex}
