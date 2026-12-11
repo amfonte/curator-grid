@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
+import { useState, useRef, useEffect, useLayoutEffect } from "react"
 import type { Item } from "@/lib/types"
 import { cn, getViewportDimensions } from "@/lib/utils"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -61,6 +61,13 @@ export function GridItem({
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const imageRef = useRef<HTMLImageElement>(null)
+  // Image tiles: "loading" shows the pulsing box, "fade" fades the image in over the box once it
+  // arrives, "shown" is the image alone (after the fade, or cached and shown at once).
+  const [imageStatus, setImageStatus] = useState<"loading" | "fade" | "shown">("loading")
+  useLayoutEffect(() => {
+    const img = imageRef.current
+    setImageStatus(img?.complete && img.naturalWidth > 0 ? "shown" : "loading")
+  }, [item.file_url])
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const [containerSize, setContainerSize] = useState<{ width: number; height: number } | null>(null)
   const iframeLoadTimeoutRef = useRef<number | null>(null)
@@ -170,9 +177,11 @@ export function GridItem({
     const hasNativeSize = nativeWidth != null && nativeHeight != null
     const capWidth = hasNativeSize ? nativeWidth : measuredImageSize?.width
     const capHeight = hasNativeSize ? nativeHeight : measuredImageSize?.height
+    // With a known size the image keeps its space before it loads (aspect-ratio), so tiles below
+    // don't jump when it arrives.
     const imageStyle =
       capWidth != null && capHeight != null
-        ? { maxWidth: `${capWidth}px`, maxHeight: `${capHeight}px` }
+        ? { maxWidth: `${capWidth}px`, maxHeight: `${capHeight}px`, aspectRatio: `${capWidth} / ${capHeight}` }
         : undefined
 
     return (
@@ -267,24 +276,36 @@ export function GridItem({
           </div>
         </div>
 
-        <img
-          ref={imageRef}
-          src={item.file_url || ""}
-          alt={item.title || "Uploaded image"}
-          className="block w-full"
-          style={imageStyle}
-          loading="lazy"
-          decoding="async"
-          onLoad={
-            !hasNativeSize
-              ? (e) => {
-                  const img = e.currentTarget
-                  if (img.naturalWidth > 0 && img.naturalHeight > 0)
-                    setMeasuredImageSize({ width: img.naturalWidth, height: img.naturalHeight })
-                }
-              : undefined
-          }
-        />
+        {/* A pulsing box until the image arrives; the box stays (still) under the fade-in. */}
+        <div
+          className={cn(
+            imageStatus !== "shown" && "bg-foreground/10",
+            imageStatus === "loading" && "animate-[grid-image-pulse_1.4s_ease-in-out_infinite]",
+          )}
+          style={capWidth != null ? { maxWidth: `${capWidth}px` } : undefined}
+        >
+          <img
+            ref={imageRef}
+            src={item.file_url || ""}
+            alt={item.title || "Uploaded image"}
+            className={cn(
+              "block w-full",
+              imageStatus === "loading" && "opacity-0",
+              imageStatus === "fade" && "opacity-100 transition-opacity duration-500 ease-out",
+            )}
+            style={imageStyle}
+            loading="lazy"
+            decoding="async"
+            onLoad={(e) => {
+              const img = e.currentTarget
+              if (!hasNativeSize && img.naturalWidth > 0 && img.naturalHeight > 0)
+                setMeasuredImageSize({ width: img.naturalWidth, height: img.naturalHeight })
+              setImageStatus((status) => (status === "loading" ? "fade" : status))
+            }}
+            onError={() => setImageStatus((status) => (status === "loading" ? "fade" : status))}
+            onTransitionEnd={() => setImageStatus((status) => (status === "fade" ? "shown" : status))}
+          />
+        </div>
 
         <ImageExpand
           item={item}

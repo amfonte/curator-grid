@@ -282,6 +282,17 @@
   width: calc(100% / var(--cols, 1));
 }
 
+/* Image tile loading box (components/dashboard/grid-item.tsx): a deeper pulse than Tailwind's. */
+@keyframes grid-image-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
 /* Prevent hover-driven width animations inside tiles from changing the column width. */
 .masonry-slot > * {
   contain: inline-size;
