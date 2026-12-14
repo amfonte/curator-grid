@@ -9,6 +9,7 @@ import {
   DASHBOARD_FLOATING_CONTROLS_BOTTOM_TRANSITION,
 } from "@/lib/dashboard/floating-controls"
 import {
+  canInstallChromeExtension,
   EXTENSION_DATASET_ATTR,
   EXTENSION_INSTALLED_EVENT,
   EXTENSION_PROMO_DISMISSED_KEY,
@@ -31,7 +32,7 @@ interface ExtensionPromoToastProps {
 }
 
 function isPromoSuppressed(): boolean {
-  return isExtensionPromoDismissed() || isExtensionPresentOnPage()
+  return !canInstallChromeExtension() || isExtensionPromoDismissed() || isExtensionPresentOnPage()
 }
 
 function useToastMaxWidth(active: boolean) {

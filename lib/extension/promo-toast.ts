@@ -23,6 +23,19 @@ export function isExtensionPresentOnPage(): boolean {
   return document.documentElement.dataset[EXTENSION_DATASET_KEY] === EXTENSION_DATASET_VALUE
 }
 
+/**
+ * True in desktop Chromium browsers (Chrome, Edge, Arc, Brave, Opera), which can install from the
+ * Chrome Web Store. Safari and Firefox can't, so the promo is hidden there.
+ */
+export function canInstallChromeExtension(): boolean {
+  if (typeof navigator === "undefined") return false
+  const data = (navigator as Navigator & { userAgentData?: { brands?: { brand: string }[]; mobile?: boolean } })
+    .userAgentData
+  if (data?.brands) return !data.mobile && data.brands.some(({ brand }) => brand === "Chromium")
+  const ua = navigator.userAgent
+  return /(Chrome|Chromium)\//.test(ua) && !/(CriOS|Android|Mobile)/.test(ua)
+}
+
 export function shouldShowExtensionPromoToast(): boolean {
-  return !isExtensionPromoDismissed() && !isExtensionPresentOnPage()
+  return canInstallChromeExtension() && !isExtensionPromoDismissed() && !isExtensionPresentOnPage()
 }

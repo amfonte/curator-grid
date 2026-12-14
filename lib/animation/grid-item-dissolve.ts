@@ -197,13 +197,17 @@ function grainMask(): Promise<string> {
   return pending
 }
 
-function keyframes(w: number, h: number, withGrain: boolean): Keyframe[] {
+/**
+ * `easeIn` above 1 softens the start: the ease-out curve otherwise begins at full speed, which suits
+ * a small tile but reads as a lurch on the larger collection folder and toast.
+ */
+function keyframes(w: number, h: number, withGrain: boolean, easeIn = 1): Keyframe[] {
   const grow = Math.min(0.15, T.maxGrowPx / Math.max(1, w))
   const drop = Math.min(0.07 * h, T.maxDropPx)
   const frames: Keyframe[] = []
   for (let i = 0; i <= KEYFRAME_STEPS; i++) {
     const p = i / KEYFRAME_STEPS
-    const s = easeOut(p)
+    const s = easeOut(Math.pow(p, easeIn))
     const frame: Keyframe = {
       offset: p,
       opacity: 1 - fade(p),
@@ -231,6 +235,8 @@ function hide(el: HTMLElement) {
 type Target = {
   id: string
   el: HTMLElement
+  /** Room added around the element for the smoke; 0 when the element already has its own. */
+  bleed: number
   name: string
   w: number
   h: number
@@ -242,6 +248,8 @@ let nameCounter = 0
 
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
+type Source = { id: string; el: HTMLElement; bleed: number; measure: HTMLElement }
+
 async function runDissolve(ids: string[], afterAnother: boolean): Promise<void> {
   if (typeof document === "undefined") return
   // Let the previous delete's removal land first, so this snapshot is taken of the tile where it
@@ -250,8 +258,28 @@ async function runDissolve(ids: string[], afterAnother: boolean): Promise<void> 
     await nextFrame()
     await nextFrame()
   }
-  const found = ids.map((id) => ({ id, el: findTile(id) }))
-  const tiles = found.filter((t): t is { id: string; el: HTMLElement } => !!t.el)
+  const tiles: Source[] = []
+  for (const id of ids) {
+    const el = findTile(id)
+    if (el) tiles.push({ id, el, bleed: T.bleedPx, measure: (el.firstElementChild as HTMLElement | null) ?? el })
+  }
+  await runDissolveTargets(tiles)
+}
+
+/** How a single element (not a grid tile) dissolves. */
+export type ElementDissolveOptions = {
+  /** Soften the start of the motion; 1 is the tile curve. */
+  easeIn?: number
+  /** Warp the edges once before the snapshot (default). In Safari this delays the start, often by several hundred ms. */
+  warp?: boolean
+  /**
+   * Hold the snapshot on its first frame until Safari has painted it, then play. Otherwise the
+   * clock runs through that first slow paint and the dissolve visibly jumps ahead.
+   */
+  holdStart?: boolean
+}
+
+async function runDissolveTargets(tiles: Source[], opts: ElementDissolveOptions = {}): Promise<void> {
   if (tiles.length === 0) return
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -273,23 +301,22 @@ async function runDissolve(ids: string[], afterAnother: boolean): Promise<void> 
   const grain = lite || !T.grainEnabled ? null : await grainMask().catch(() => null)
 
   const targets: Target[] = []
-  for (const { id, el } of onScreen) {
-    const content = (el.firstElementChild as HTMLElement | null) ?? el
-    const { width: w, height: h } = content.getBoundingClientRect()
+  for (const { id, el, bleed, measure } of onScreen) {
+    const { width: w, height: h } = measure.getBoundingClientRect()
     const isSite = !!el.querySelector("iframe")
     let prewarp: string | null = null
     let snapWarp: string | null = null
-    if (!lite && T.warpEnabled) {
+    if (!lite && T.warpEnabled && opts.warp !== false) {
       const warp = await warpFilter(Math.max(w, h), w).catch(() => null)
       if (isSite) snapWarp = warp
       else prewarp = warp
     }
-    targets.push({ id, el, name: `grid-item-del-${++nameCounter}`, w, h, prewarp, snapWarp })
+    targets.push({ id, el, bleed, name: `grid-item-del-${++nameCounter}`, w, h, prewarp, snapWarp })
   }
 
   // Preparing the warp can take a moment; pick up any tile React remounted meanwhile.
   const live = targets
-    .map((t) => ({ ...t, el: t.el.isConnected ? t.el : findTile(t.id) }))
+    .map((t) => ({ ...t, el: t.el.isConnected ? t.el : t.id ? findTile(t.id) : null }))
     .filter((t): t is Target => !!t.el)
   if (live.length === 0) return
 
@@ -342,12 +369,14 @@ async function runDissolve(ids: string[], afterAnother: boolean): Promise<void> 
   // Bleed: padding gives the snapshot room for the smoke without moving anything. The top is pulled
   // back with a relative offset rather than a negative top margin, because two deleted tiles stacked
   // in one column would have their negative margins collapse together and shift the lower tile.
-  const bleed = T.bleedPx
   for (const t of live) {
-    t.el.style.position = "relative"
-    t.el.style.top = `-${bleed}px`
-    t.el.style.margin = `0 -${bleed}px -${bleed * 2}px`
-    t.el.style.padding = `${bleed}px`
+    const bleed = t.bleed
+    if (bleed > 0) {
+      t.el.style.position = "relative"
+      t.el.style.top = `-${bleed}px`
+      t.el.style.margin = `0 -${bleed}px -${bleed * 2}px`
+      t.el.style.padding = `${bleed}px`
+    }
     t.el.style.setProperty("view-transition-name", t.name)
     if (t.prewarp) {
       t.el.style.setProperty("--grid-item-dissolve-prewarp", `url(#${t.prewarp})`)
@@ -356,10 +385,12 @@ async function runDissolve(ids: string[], afterAnother: boolean): Promise<void> 
   }
 
   const release = (t: Target) => {
-    t.el.style.removeProperty("position")
-    t.el.style.removeProperty("top")
-    t.el.style.removeProperty("margin")
-    t.el.style.removeProperty("padding")
+    if (t.bleed > 0) {
+      t.el.style.removeProperty("position")
+      t.el.style.removeProperty("top")
+      t.el.style.removeProperty("margin")
+      t.el.style.removeProperty("padding")
+    }
     t.el.style.removeProperty("view-transition-name")
     t.el.style.removeProperty("--grid-item-dissolve-prewarp")
     t.el.classList.remove(PREWARP_CLASS)
@@ -382,21 +413,29 @@ async function runDissolve(ids: string[], afterAnother: boolean): Promise<void> 
     })
     try {
       await vt.ready
+      const started: Animation[] = []
       for (const t of live) {
         const delay = delayOf.get(t)!
-        root.animate(keyframes(t.w, t.h, !!grain), {
+        const anim = root.animate(keyframes(t.w, t.h, !!grain, opts.easeIn), {
           duration: T.durationMs,
           delay,
           easing: "linear",
           fill: "forwards",
           pseudoElement: `::view-transition-image-pair(${t.name})`,
         })
+        started.push(anim)
         // Swap the live tile for its snapshot on the same frame the snapshot starts dissolving.
         if (delay > 0) {
           handoffs.push(
             t.el.animate([{ visibility: "hidden" }, { visibility: "hidden" }], { delay, duration: 1, fill: "forwards" }),
           )
         }
+      }
+      if (opts.holdStart) {
+        started.forEach((a) => a.pause())
+        await nextFrame()
+        await nextFrame()
+        started.forEach((a) => a.play())
       }
     } catch {
       // Transition skipped (e.g. tab hidden): the tiles are simply gone.
@@ -454,6 +493,30 @@ export async function previewGridItemDissolve(count: number): Promise<void> {
   setGridPreviewHidden(ids, true)
   await new Promise((resolve) => setTimeout(resolve, gridReflowMs() + 900))
   setGridPreviewHidden(ids, false)
+}
+
+/**
+ * The same dissolve for one element outside the grid (the collection-cancel folder and the
+ * extension toast in Safari). `el` must already have room around its content for the smoke, as the
+ * smoky dissolve shells do; `measure` is the content box that sizes the drift, grow and warp. The
+ * element is left hidden; the caller unmounts it or calls the returned restore.
+ */
+export function dissolveElement(
+  el: HTMLElement,
+  measure: HTMLElement = el,
+  opts: ElementDissolveOptions = {},
+): Promise<void> {
+  const run = queue.then(() => runDissolveTargets([{ id: "", el, bleed: 0, measure }], opts))
+  queue = run.catch(() => {})
+  return run.catch((error) => {
+    console.error("Element dissolve failed:", error)
+    hide(el)
+  })
+}
+
+/** Whether this browser can run the snapshot dissolve at all. */
+export function canDissolveElement(): boolean {
+  return typeof document !== "undefined" && typeof document.startViewTransition === "function"
 }
 
 /** Attribute that marks a grid tile so its delete can find it. */

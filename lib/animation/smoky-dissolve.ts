@@ -21,6 +21,8 @@ function extractMaskDataUrl(): string | null {
 export function prewarmSmokyDissolveFilter(): void {
   if (typeof document === "undefined" || prewarmed || prefersTouchSmokyDissolve()) return
   prewarmed = true
+  // Safari plays the grid item dissolve; its shells prepare that on mount.
+  if (prefersSafariSmokyDissolve()) return
 
   const maskDataUrl = extractMaskDataUrl()
   if (maskDataUrl) {
@@ -70,4 +72,16 @@ export function smokyDissolveFade(progress: number): number {
   if (progress < SMOKY_DISSOLVE_OPACITY_HOLD) return 0
   const t = (progress - SMOKY_DISSOLVE_OPACITY_HOLD) / (1 - SMOKY_DISSOLVE_OPACITY_HOLD)
   return smokyDissolveEaseOut(t)
+}
+
+/**
+ * Desktop Safari. WebKit runs SVG filters on the CPU, so the live turbulence filter and the SVG
+ * noise mask (re-drawn at a new size every frame) drop this dissolve to a few frames a second.
+ * Safari plays the grid item delete dissolve instead (dissolveElement in ./grid-item-dissolve),
+ * which warps once and animates a snapshot.
+ */
+export function prefersSafariSmokyDissolve(): boolean {
+  if (typeof navigator === "undefined") return false
+  const ua = navigator.userAgent
+  return /Safari\//.test(ua) && !/(Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android)\//.test(ua)
 }
