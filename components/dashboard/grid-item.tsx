@@ -59,6 +59,9 @@ export function GridItem({
   // For image items without stored dimensions (legacy): measure on load so we never upscale (PRD).
   const [measuredImageSize, setMeasuredImageSize] = useState<{ width: number; height: number } | null>(null)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
+  // URL tiles: whether the mouse is inside the tile, tracked by position (see the effect below).
+  const [pointerInside, setPointerInside] = useState(false)
+  const urlTileRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const imageRef = useRef<HTMLImageElement>(null)
   // Image tiles: "loading" shows the pulsing box, "fade" fades the image in over the box once it
@@ -83,13 +86,17 @@ export function GridItem({
 
   // Actions column width when expanded (hover or selected).
   // Uses max-width so it takes *no* space when idle, then smoothly expands to just fit contents.
+  // Every group-hover reveal has a group-data-[pointer-inside] twin: URL tiles also reveal while
+  // the mouse is over their live iframe, which some browsers don't count as hovering the tile.
   const baseActionsWidthClass =
-    "max-w-0 overflow-hidden opacity-0 transition-[max-width,opacity] duration-400 ease-[cubic-bezier(0.215,0.61,0.355,1)] group-hover:opacity-100"
+    "max-w-0 overflow-hidden opacity-0 transition-[max-width,opacity] duration-400 ease-[cubic-bezier(0.215,0.61,0.355,1)] group-hover:opacity-100 group-data-[pointer-inside]:opacity-100"
   // Default (URL items): open-link + edit + delete + checkbox.
   // Large density (sizes 1-2) uses bigger buttons, so reserve more room.
   const actionsWidthClass = cn(
     baseActionsWidthClass,
-    isLargeDensity ? "group-hover:max-w-[10rem]" : "group-hover:max-w-[8.75rem]",
+    isLargeDensity
+      ? "group-hover:max-w-[10rem] group-data-[pointer-inside]:max-w-[10rem]"
+      : "group-hover:max-w-[8.75rem] group-data-[pointer-inside]:max-w-[8.75rem]",
   )
   const actionsWidthWhenSelected = selected
     ? isLargeDensity
@@ -169,6 +176,49 @@ export function GridItem({
     ro.observe(el)
     return () => ro.disconnect()
   }, [showIframe])
+
+  // While a URL tile shows its live iframe, the mouse over it is in another page. Chrome and Safari
+  // still count the tile as hovered, but Yab (WebKit) doesn't when the iframe is cross-origin: the
+  // page gets no event as the mouse moves straight into it, so the actions never appeared. Track
+  // the mouse position against the tile instead. A catch-layer covers the iframe while the mouse is
+  // outside the tile (rendered below), so the page always sees the mouse arrive; then the layer
+  // goes and the iframe gets the mouse. The page gets no events while the mouse is over the
+  // iframe, so the state holds until the mouse is seen outside the tile again.
+  const trackPointer = showIframe && iframeLoaded
+  useEffect(() => {
+    if (!trackPointer) {
+      setPointerInside(false)
+      return
+    }
+    const el = urlTileRef.current
+    if (!el) return
+    let last: { x: number; y: number } | null = null
+    const check = () => {
+      if (!last) return
+      const r = el.getBoundingClientRect()
+      setPointerInside(last.x > r.left && last.x < r.right && last.y > r.top && last.y < r.bottom)
+    }
+    const onPointer = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return
+      last = { x: e.clientX, y: e.clientY }
+      check()
+    }
+    const clear = () => {
+      last = null
+      setPointerInside(false)
+    }
+    document.addEventListener("pointermove", onPointer, { passive: true })
+    document.addEventListener("pointerout", onPointer, { passive: true })
+    // The page can scroll under a resting pointer (the grid moves, the pointer doesn't).
+    window.addEventListener("scroll", check, { passive: true, capture: true })
+    window.addEventListener("blur", clear)
+    return () => {
+      document.removeEventListener("pointermove", onPointer)
+      document.removeEventListener("pointerout", onPointer)
+      window.removeEventListener("scroll", check, { capture: true })
+      window.removeEventListener("blur", clear)
+    }
+  }, [trackPointer])
 
   if (item.type === "image") {
     // PRD: fill column width but never upscale past native resolution (downscale only)
@@ -492,8 +542,10 @@ export function GridItem({
 
   return (
     <div
+      ref={urlTileRef}
       className="group mb-8 w-full mx-auto"
       style={{ maxWidth: wrapperMaxWidth }}
+      data-pointer-inside={pointerInside || undefined}
     >
       {/* Header for lg+: title truncates; actions reveal on hover/selected. */}
       <div className="hidden min-w-0 items-center justify-between gap-2 overflow-hidden pb-1 lg:flex">
@@ -518,7 +570,7 @@ export function GridItem({
             className={cn(
               "relative z-0 min-w-0 truncate font-medium text-foreground pr-6",
               isLargeDensity ? "text-base leading-6" : "text-sm",
-              "after:pointer-events-none after:absolute after:top-0 after:right-0 after:h-full after:w-6 after:bg-gradient-to-l after:from-background after:to-background/0 after:opacity-0 group-hover:after:opacity-100",
+              "after:pointer-events-none after:absolute after:top-0 after:right-0 after:h-full after:w-6 after:bg-gradient-to-l after:from-background after:to-background/0 after:opacity-0 group-hover:after:opacity-100 group-data-[pointer-inside]:after:opacity-100",
             )}
           >
             {item.title || item.domain || item.original_url || "Untitled"}
@@ -564,7 +616,7 @@ export function GridItem({
             className={cn(
               "ml-1 shrink-0 transition-opacity",
               isLargeDensity && "h-6 w-6 border-[2px] [&_svg]:h-4 [&_svg]:w-4",
-              selected ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+              selected ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-data-[pointer-inside]:opacity-100",
             )}
           />
         </div>
@@ -678,6 +730,11 @@ export function GridItem({
               style={{ width: nativeSize.width, height: nativeSize.height }}
             />
           </div>
+        )}
+        {/* Catch-layer: takes the mouse's arrival for this page, then steps aside (see trackPointer).
+            Mouse devices only, so a touch never has to tap twice to reach the site. */}
+        {trackPointer && !pointerInside && (
+          <div className="absolute inset-0 z-10 hidden [@media(hover:hover)]:block" aria-hidden="true" />
         )}
       </div>
     </div>
