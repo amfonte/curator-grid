@@ -1,14 +1,20 @@
 "use client"
 
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
 import {
+  prefersSafariSmokyDissolve,
   prefersTouchSmokyDissolve,
   SMOKY_DISSOLVE_MASK_IMAGE,
   SMOKY_DISSOLVE_MS,
   smokyDissolveEaseOut,
   smokyDissolveFade,
 } from "@/lib/animation/smoky-dissolve"
+import {
+  canDissolveElement,
+  dissolveElement,
+  prewarmGridItemDissolve,
+} from "@/lib/animation/grid-item-dissolve"
 
 export type SmokyDissolveVariant = "default" | "toast" | "collection"
 
@@ -23,6 +29,7 @@ export interface SmokyDissolveShellProps {
 /**
  * Desktop: full smoky dissolve (SVG filter + noise mask) via rAF.
  * Touch: one compositor CSS animation — smooth poof without per-frame filter repaints.
+ * Desktop Safari: the grid item delete dissolve (a View Transition snapshot), which Safari can play.
  */
 export function SmokyDissolveShell({
   dissolving,
@@ -33,6 +40,15 @@ export function SmokyDissolveShell({
 }: SmokyDissolveShellProps) {
   const ref = useRef<HTMLDivElement>(null)
   const touchRef = useRef(prefersTouchSmokyDissolve())
+  const safariRef = useRef(prefersSafariSmokyDissolve() && !prefersTouchSmokyDissolve() && canDissolveElement())
+
+  // Safari: prepare the grain and the warp for this size while idle, so the dissolve starts at once.
+  useEffect(() => {
+    if (!safariRef.current || !ref.current) return
+    const el = ref.current
+    const id = window.setTimeout(() => prewarmGridItemDissolve([el]), 300)
+    return () => window.clearTimeout(id)
+  }, [])
 
   useLayoutEffect(() => {
     if (!dissolving || !ref.current) return
@@ -54,6 +70,17 @@ export function SmokyDissolveShell({
       el.classList.add("smoky-dissolve-shell-active", "smoky-dissolve-shell-active--touch")
       return () => {
         el.classList.remove("smoky-dissolve-shell-active", "smoky-dissolve-shell-active--touch")
+        el.style.removeProperty("opacity")
+      }
+    }
+
+    if (safariRef.current) {
+      const content = el.querySelector<HTMLElement>(":scope > .smoky-dissolve-content") ?? el
+      // Hold the first frame until Safari has drawn it (the warp makes that first paint slow), and
+      // ease into the motion, so the larger folder and toast don't lurch.
+      void dissolveElement(el, content, { easeIn: 1.5, holdStart: true })
+      return () => {
+        el.style.removeProperty("visibility")
         el.style.removeProperty("opacity")
       }
     }
