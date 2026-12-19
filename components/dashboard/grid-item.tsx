@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import { ImageExpand } from "@/components/dashboard/image-expand"
 import { GRID_EXPAND_TRIGGER_ATTR } from "@/lib/animation/grid-focus"
-import { Pencil, Trash2, Globe, Maximize2, ExternalLink } from "lucide-react"
+import { Pencil, Trash2, Globe, ExternalLink } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 
 interface GridItemProps {
@@ -103,9 +103,9 @@ export function GridItem({
       ? "max-w-[10rem] opacity-100"
       : "max-w-[8.75rem] opacity-100"
     : ""
-  // Images: 3 icon buttons + checkbox, need more width so all actions are visible at smaller tile sizes.
-  const imageActionsWidthClass = cn(baseActionsWidthClass, "group-hover:max-w-[11.5rem]")
-  const imageActionsWidthWhenSelected = selected ? "max-w-[11.5rem] opacity-100" : ""
+  // Images: 2 icon buttons + checkbox.
+  const imageActionsWidthClass = cn(baseActionsWidthClass, "group-hover:max-w-[8.75rem]")
+  const imageActionsWidthWhenSelected = selected ? "max-w-[8.75rem] opacity-100" : ""
   const actionIconButtonClass = isLargeDensity
     ? "h-9 w-9 shrink-0 text-foreground hover:bg-accent hover:text-accent-foreground [&_svg]:size-6"
     : "h-7 w-7 shrink-0 text-foreground hover:bg-accent hover:text-accent-foreground [&_svg]:size-4"
@@ -270,16 +270,6 @@ export function GridItem({
               >
                 <Trash2 className="h-4 w-4" strokeWidth={2} />
               </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className={actionIconButtonClass}
-                onClick={() => setIsPreviewOpen(true)}
-                aria-label="Expand image"
-                {...{ [GRID_EXPAND_TRIGGER_ATTR]: "" }}
-              >
-                <Maximize2 className="h-4 w-4" strokeWidth={2} />
-              </Button>
             </div>
             <Checkbox
               checked={selected}
@@ -326,9 +316,16 @@ export function GridItem({
           </div>
         </div>
 
-        {/* A pulsing box until the image arrives; the box stays (still) under the fade-in. */}
-        <div
+        {/* The image itself expands on click: no expand icon next to delete, so a missed click
+            can't delete instead. A pulsing box until the image arrives; the box stays (still)
+            under the fade-in. */}
+        <button
+          type="button"
+          onClick={() => setIsPreviewOpen(true)}
+          aria-label={`Expand ${item.title || "image"}`}
+          {...{ [GRID_EXPAND_TRIGGER_ATTR]: "" }}
           className={cn(
+            "block w-full cursor-zoom-in p-0 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
             imageStatus !== "shown" && "bg-foreground/10",
             imageStatus === "loading" && "animate-[grid-image-pulse_1.4s_ease-in-out_infinite]",
           )}
@@ -355,7 +352,7 @@ export function GridItem({
             onError={() => setImageStatus((status) => (status === "loading" ? "fade" : status))}
             onTransitionEnd={() => setImageStatus((status) => (status === "fade" ? "shown" : status))}
           />
-        </div>
+        </button>
 
         <ImageExpand
           item={item}

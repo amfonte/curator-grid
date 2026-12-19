@@ -61,7 +61,7 @@ const SOURCE_FADE_MS = 140
 
 /** Put on the page root: everything inside it that isn't the grid fades while an image is open. */
 export const GRID_FOCUS_ROOT_ATTR = "data-grid-focus-root"
-/** Put on an image tile's expand button (the DialKit preview clicks it). */
+/** Put on an image tile's clickable image (the DialKit preview clicks it). */
 export const GRID_EXPAND_TRIGGER_ATTR = "data-grid-expand-trigger"
 
 type Part = { el: HTMLElement; kind: "tile" | "source" | "chrome"; anims: Animation[] }
