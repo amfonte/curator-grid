@@ -102,6 +102,15 @@ export function SizeSlider({
     animate(rubberBandX, 0, { type: "spring", stiffness: 400, damping: 35 })
   }, [rubberBandX])
 
+  // Yab (WebKit) hands the pointer to a cross-origin iframe even mid-drag, so the overdrag
+  // stretch stops when the cursor crosses a live URL tile. Iframes ignore the pointer while held.
+  useEffect(() => {
+    if (!isThumbPressed) return
+    const root = document.documentElement
+    root.setAttribute("data-size-slider-dragging", "")
+    return () => root.removeAttribute("data-size-slider-dragging")
+  }, [isThumbPressed])
+
   const prevPressedRef = useRef(isThumbPressed)
   useEffect(() => {
     if (prevPressedRef.current && !isThumbPressed) {

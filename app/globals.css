@@ -1207,6 +1207,11 @@ div:has(> [data-slot="smooth-corners"].cta-secondary:disabled.cta-disabled-loadi
 .size-slider-root span:has(.size-slider-thumb[data-dragging="true"]) {
   transition: none;
 }
+/* See SizeSlider: keeps the drag's pointer away from live URL previews in Yab. */
+html[data-size-slider-dragging] iframe {
+  pointer-events: none;
+}
+
 .size-slider-thumb {
   cursor: pointer;
 }
