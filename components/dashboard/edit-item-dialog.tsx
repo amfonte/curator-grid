@@ -59,6 +59,8 @@ export function EditItemDialog({
   const dropzoneErrorJiggleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const docsDial = useEmptyCanvasDocsDials()
   const docsAreSpread = isDragActive || docIconHovered
+  // This icon is 50px tall, half the add dialog's 100px, so the docs move half as far to look the same.
+  const DOCS_TRAVEL_SCALE = 0.5
   const docsTransition = docsDial.usePhysics
     ? {
         type: "spring" as const,
@@ -341,8 +343,8 @@ export function EditItemDialog({
                                 className="empty-canvas-doc empty-canvas-doc-front"
                                 draggable={false}
                                 animate={{
-                                  x: docsAreSpread ? docsDial.frontDoc.hoverX : 0,
-                                  y: docsAreSpread ? docsDial.frontDoc.hoverY : 0,
+                                  x: docsAreSpread ? docsDial.frontDoc.hoverX * DOCS_TRAVEL_SCALE : 0,
+                                  y: docsAreSpread ? docsDial.frontDoc.hoverY * DOCS_TRAVEL_SCALE : 0,
                                   rotate: docsAreSpread ? docsDial.frontDoc.hoverRotate : 0,
                                 }}
                                 transition={docsTransition as never}
@@ -353,8 +355,8 @@ export function EditItemDialog({
                                 className="empty-canvas-doc empty-canvas-doc-back"
                                 draggable={false}
                                 animate={{
-                                  x: docsAreSpread ? docsDial.backDoc.hoverX : 0,
-                                  y: docsAreSpread ? docsDial.backDoc.hoverY : 0,
+                                  x: docsAreSpread ? docsDial.backDoc.hoverX * DOCS_TRAVEL_SCALE : 0,
+                                  y: docsAreSpread ? docsDial.backDoc.hoverY * DOCS_TRAVEL_SCALE : 0,
                                   rotate: docsAreSpread ? docsDial.backDoc.hoverRotate : 0,
                                 }}
                                 transition={docsTransition as never}
@@ -390,8 +392,8 @@ export function EditItemDialog({
                                 className="empty-canvas-doc empty-canvas-doc-front"
                                 draggable={false}
                                 animate={{
-                                  x: docsAreSpread ? docsDial.frontDoc.hoverX : 0,
-                                  y: docsAreSpread ? docsDial.frontDoc.hoverY : 0,
+                                  x: docsAreSpread ? docsDial.frontDoc.hoverX * DOCS_TRAVEL_SCALE : 0,
+                                  y: docsAreSpread ? docsDial.frontDoc.hoverY * DOCS_TRAVEL_SCALE : 0,
                                   rotate: docsAreSpread ? docsDial.frontDoc.hoverRotate : 0,
                                 }}
                                 transition={docsTransition as never}
@@ -402,8 +404,8 @@ export function EditItemDialog({
                                 className="empty-canvas-doc empty-canvas-doc-back"
                                 draggable={false}
                                 animate={{
-                                  x: docsAreSpread ? docsDial.backDoc.hoverX : 0,
-                                  y: docsAreSpread ? docsDial.backDoc.hoverY : 0,
+                                  x: docsAreSpread ? docsDial.backDoc.hoverX * DOCS_TRAVEL_SCALE : 0,
+                                  y: docsAreSpread ? docsDial.backDoc.hoverY * DOCS_TRAVEL_SCALE : 0,
                                   rotate: docsAreSpread ? docsDial.backDoc.hoverRotate : 0,
                                 }}
                                 transition={docsTransition as never}
